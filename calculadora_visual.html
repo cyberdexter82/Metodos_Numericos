@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Métodos Numéricos — Con Explicaciones y PDF</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Math.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.2/math.min.js"></script>
+    <!-- jsPDF (para generar PDF) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .iteration-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        .iteration-table th, .iteration-table td { border: 1px solid #4B5563; padding: 8px; text-align: left; }
+        .iteration-table th { background-color: #374151; }
+        pre.pasos { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, 'Roboto Mono', 'Courier New', monospace; }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen p-4 md:p-8">
+    <div class="max-w-5xl mx-auto">
+        <h1 class="text-3xl font-bold text-center text-blue-400 mb-6">Calculadora de Métodos Numéricos — Con Explicaciones y PDF</h1>
+
+        <nav class="flex justify-center space-x-2 md:space-x-4 mb-6" id="tabs">
+            <button data-tab="parcial1" class="tab-btn bg-blue-600 px-4 py-2 rounded-md font-semibold">Parcial 1: Raíces</button>
+            <button data-tab="parcial2" class="tab-btn bg-gray-600 px-4 py-2 rounded-md font-semibold">Parcial 2: Matrices</button>
+            <button data-tab="parcial3" class="tab-btn bg-gray-600 px-4 py-2 rounded-md font-semibold">Parcial 3: Interpolación</button>
+        </nav>
+
+        <div id="tab-content" class="bg-gray-800 p-4 md:p-6 rounded-lg shadow-xl">
+            <!-- PANEL RAICES -->
+            <div id="parcial1" class="tab-panel space-y-4">
+                <h2 class="text-2xl font-semibold text-blue-300">Parcial 1: Métodos de Raíces</h2>
+
+                <div>
+                    <label for="p1-metodo" class="block mb-1">Método:</label>
+                    <select id="p1-metodo" class="w-full p-2 bg-gray-700 rounded">
+                        <option value="newton">Newton-Raphson</option>
+                        <option value="biseccion">Bisección</option>
+                        <option value="secante">Secante</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block mb-1">Función f(x):</label>
+                    <input id="p1-func" class="w-full p-2 bg-gray-700 rounded" value="x^2 - 2">
+                    <p class="text-gray-400 text-sm mt-1">Usa <code>x</code> como variable. Ej: <code>x^3 - x - 2</code></p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block mb-1">Tolerancia (porcentaje):</label>
+                        <input id="p1-tol" class="w-full p-2 bg-gray-700 rounded" value="0.0001">
+                    </div>
+                    <div id="p1-x0-wrapper">
+                        <label class="block mb-1">Valor inicial (x0):</label>
+                        <input id="p1-x0-newton" class="w-full p-2 bg-gray-700 rounded" value="1">
+                    </div>
+                </div>
+
+                <div id="p1-deriv-wrapper" class="mt-2">
+                    <label class="block mb-1">Derivada f'(x) (para Newton):</label>
+                    <input id="p1-deriv" class="w-full p-2 bg-gray-700 rounded" value="2*x">
+                </div>
+
+                <div id="p1-biseccion-inputs" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block mb-1">a:</label>
+                        <input id="p1-a" class="w-full p-2 bg-gray-700 rounded" value="1">
+                    </div>
+                    <div>
+                        <label class="block mb-1">b:</label>
+                        <input id="p1-b" class="w-full p-2 bg-gray-700 rounded" value="2">
+                    </div>
+                </div>
+
+                <div id="p1-secante-inputs" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block mb-1">x0:</label>
+                        <input id="p1-x0-sec" class="w-full p-2 bg-gray-700 rounded" value="1">
+                    </div>
+                    <div>
+                        <label class="block mb-1">x1:</label>
+                        <input id="p1-x1-sec" class="w-full p-2 bg-gray-700 rounded" value="2">
+                    </div>
+                </div>
+
+                <div class="flex gap-2">
+                    <button id="p1-calcular" class="flex-1 bg-green-600 px-4 py-2 rounded">Calcular</button>
+                    <button id="p1-pdf" class="bg-indigo-600 px-4 py-2 rounded">Generar PDF</button>
+                </div>
+
+                <div id="p1-resultado-error" class="hidden text-red-400 p-3 bg-red-900 rounded"></div>
+                <div id="p1-resultado-exito" class="hidden space-y-3">
+                    <h3 class="text-xl font-semibold">Resultado Final:</h3>
+                    <p id="p1-raiz-final" class="text-lg p-3 bg-gray-700 rounded"></p>
+
+                    <h3 class="text-xl font-semibold">Explicación paso a paso:</h3>
+                    <pre id="p1-pasos" class="p-3 bg-gray-700 rounded pasos"></pre>
+
+                    <h3 class="text-xl font-semibold">Tabla de Iteraciones:</h3>
+                    <div id="p1-tabla-iteraciones" class="overflow-x-auto"></div>
+                </div>
+            </div>
+
+            <!-- PANEL MATRICES -->
+            <div id="parcial2" class="tab-panel hidden space-y-4">
+                <h2 class="text-2xl font-semibold text-blue-300">Parcial 2: Operaciones con Matrices</h2>
+                <p class="text-gray-400">Ingrese matrices separando números con espacios y filas con saltos de línea.</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block mb-1">Matriz A:</label>
+                        <textarea id="p2-matriz-a" rows="4" class="w-full p-2 bg-gray-700 rounded">1 2\n3 4</textarea>
+                    </div>
+                    <div>
+                        <label class="block mb-1">Matriz B:</label>
+                        <textarea id="p2-matriz-b" rows="4" class="w-full p-2 bg-gray-700 rounded">5 6\n7 8</textarea>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block mb-1">Operación:</label>
+                    <select id="p2-operacion" class="w-full p-2 bg-gray-700 rounded">
+                        <option value="suma">Suma</option>
+                        <option value="resta">Resta</option>
+                        <option value="multiplicacion">Multiplicación</option>
+                        <option value="determinante">Determinante (A)</option>
+                        <option value="inversa">Inversa (A)</option>
+                    </select>
+                </div>
+
+                <div class="flex gap-2">
+                    <button id="p2-calcular" class="flex-1 bg-green-600 px-4 py-2 rounded">Calcular</button>
+                    <button id="p2-pdf" class="bg-indigo-600 px-4 py-2 rounded">Generar PDF</button>
+                </div>
+
+                <div id="p2-resultado-error" class="hidden text-red-400 p-3 bg-red-900 rounded"></div>
+                <div id="p2-resultado-exito" class="hidden space-y-3">
+                    <h3 class="text-xl font-semibold">Procedimiento:</h3>
+                    <pre id="p2-pasos" class="p-3 bg-gray-700 rounded pasos"></pre>
+                    <h3 class="text-xl font-semibold">Resultado Final:</h3>
+                    <pre id="p2-resultado-final" class="p-3 bg-gray-900 rounded pasos"></pre>
+                </div>
+            </div>
+
+            <!-- PANEL INTERPOLACION -->
+            <div id="parcial3" class="tab-panel hidden space-y-4">
+                <h2 class="text-2xl font-semibold text-blue-300">Parcial 3: Interpolación</h2>
+
+                <div>
+                    <label class="block mb-1">Método:</label>
+                    <select id="p3-metodo" class="w-full p-2 bg-gray-700 rounded">
+                        <option value="lagrange">Lagrange</option>
+                        <option value="newton">Newton (Dif. Divididas)</option>
+                    </select>
+                </div>
+
+                <div class="space-y-3 p-4 bg-gray-700 rounded">
+                    <div class="flex gap-2">
+                        <input id="p3-x-in" placeholder="x_i" class="flex-1 p-2 bg-gray-600 rounded">
+                        <input id="p3-y-in" placeholder="f(x_i)" class="flex-1 p-2 bg-gray-600 rounded">
+                        <button id="p3-agregar-punto" class="bg-blue-600 px-4 py-2 rounded">Agregar</button>
+                    </div>
+                    <div id="p3-puntos-lista" class="mt-2 text-gray-300">
+                        <span class="font-semibold">Puntos:</span>
+                        <div id="p3-puntos-container" class="flex flex-wrap gap-2 mt-1"></div>
+                    </div>
+                    <button id="p3-limpiar-puntos" class="text-sm text-red-400">Limpiar Puntos</button>
+                </div>
+
+                <div>
+                    <label class="block mb-1">Valor a interpolar (x):</label>
+                    <input id="p3-x-eval" class="w-full p-2 bg-gray-700 rounded" placeholder="Ej: 1.5">
+                </div>
+
+                <div class="flex gap-2">
+                    <button id="p3-calcular" class="flex-1 bg-green-600 px-4 py-2 rounded">Calcular</button>
+                    <button id="p3-pdf" class="bg-indigo-600 px-4 py-2 rounded">Generar PDF</button>
+                </div>
+
+                <div id="p3-resultado-error" class="hidden text-red-400 p-3 bg-red-900 rounded"></div>
+                <div id="p3-resultado-exito" class="hidden space-y-3">
+                    <h3 class="text-xl font-semibold">Polinomio Resultante:</h3>
+                    <div id="p3-polinomio" class="p-3 bg-gray-700 rounded text-sm overflow-x-auto pasos"></div>
+                    <h3 class="text-xl font-semibold">Valor Interpolado:</h3>
+                    <p id="p3-valor-interpolado" class="p-3 bg-gray-900 rounded"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Helpers UI ---
+        const tabs = document.querySelectorAll('.tab-btn');
+        const panels = document.querySelectorAll('.tab-panel');
+        tabs.forEach((t,i) => {
+            t.addEventListener('click', () => {
+                panels.forEach(p => p.classList.add('hidden'));
+                tabs.forEach(b => b.classList.remove('bg-blue-600'));
+                panels[i].classList.remove('hidden');
+                t.classList.add('bg-blue-600');
+            });
+        });
+        // activar primer tab
+        tabs[0].click();
+
+        function mostrarError(panelId, mensaje) {
+            const err = document.getElementById(`${panelId}-resultado-error`);
+            const ex = document.getElementById(`${panelId}-resultado-exito`);
+            err.textContent = `Error: ${mensaje}`;
+            err.classList.remove('hidden');
+            ex.classList.add('hidden');
+        }
+        function mostrarExito(panelId) {
+            document.getElementById(`${panelId}-resultado-error`).classList.add('hidden');
+            document.getElementById(`${panelId}-resultado-exito`).classList.remove('hidden');
+        }
+
+        // ---------- PARCIAL 1: RAÍCES ----------
+        const p1Metodo = document.getElementById('p1-metodo');
+        const p1Inputs = { newton: null, biseccion: null, secante: null };
+
+        function actualizarInputsMetodo() {
+            const val = p1Metodo.value;
+            document.getElementById('p1-deriv-wrapper').classList.toggle('hidden', val !== 'newton');
+            document.getElementById('p1-biseccion-inputs').classList.toggle('hidden', val !== 'biseccion');
+            document.getElementById('p1-secante-inputs').classList.toggle('hidden', val !== 'secante');
+            document.getElementById('p1-x0-wrapper').classList.toggle('hidden', val === 'biseccion');
+        }
+        p1Metodo.addEventListener('change', actualizarInputsMetodo);
+        actualizarInputsMetodo();
+
+        // Registro de pasos para PDF / pantalla
+        function makeStepRecorder() {
+            const pasos = [];
+            return {
+                push: (s) => pasos.push(String(s)),
+                text: () => pasos.join('\n'),
+                array: () => pasos.slice()
+            };
+        }
+
+        document.getElementById('p1-calcular').addEventListener('click', () => {
+            try {
+                const metodo = p1Metodo.value;
+                const f_str = document.getElementById('p1-func').value;
+                const tol = parseFloat(document.getElementById('p1-tol').value);
+                if (isNaN(tol)) throw new Error('Tolerancia inválida');
+
+                const f_parsed = math.parse(f_str);
+                const f = f_parsed.compile();
+                const recorder = makeStepRecorder();
+
+                let resultado;
+                if (metodo === 'newton') resultado = calcularNewton(f, recorder, tol);
+                else if (metodo === 'biseccion') resultado = calcularBiseccion(f, recorder, tol);
+                else if (metodo === 'secante') resultado = calcularSecante(f, recorder, tol);
+
+                mostrarExito('p1');
+                document.getElementById('p1-pasos').textContent = recorder.text();
+                document.getElementById('p1-raiz-final').textContent = `Raíz ≈ ${resultado.raiz.toFixed(8)} (Error ≈ ${resultado.error.toFixed(8)} %)`;
+                document.getElementById('p1-tabla-iteraciones').innerHTML = resultado.tablaHTML;
+            } catch (e) {
+                mostrarError('p1', e.message);
+            }
+        });
+
+        function calcularNewton(f, recorder, tol) {
+            const df_str = document.getElementById('p1-deriv').value;
+            const df = math.parse(df_str).compile();
+            let x = parseFloat(document.getElementById('p1-x0-newton').value);
+            if (isNaN(x)) throw new Error('x0 inválido');
+            recorder.push('Método: Newton-Raphson');
+            recorder.push(`Función: ${document.getElementById('p1-func').value}`);
+            recorder.push(`Derivada: ${df_str}`);
+            recorder.push(`Valor inicial x0 = ${x}`);
+
+            let iter = 0; let error = 100; let tabla = `<table class="iteration-table"><thead><tr><th>Iter</th><th>x_i</th><th>f(x_i)</th><th>f'(x_i)</th><th>Error(%)</th></tr></thead><tbody>`;
+            while (error > tol && iter < 200) {
+                const fx = f.evaluate({ x });
+                const dfx = df.evaluate({ x });
+                if (dfx === 0) throw new Error('Derivada = 0 en iteración ' + iter);
+                const x_next = x - fx / dfx;
+                error = (x_next !== 0) ? Math.abs((x_next - x) / x_next) * 100 : 0;
+                tabla += `<tr><td>${iter}</td><td>${x.toFixed(8)}</td><td>${fx.toFixed(8)}</td><td>${dfx.toFixed(8)}</td><td>${error.toFixed(8)}</td></tr>`;
+
+                recorder.push(`Iter ${iter}: x=${x.toFixed(8)}, f(x)=${fx.toFixed(8)}, f'(x)=${dfx.toFixed(8)} => x_next=${x_next.toFixed(8)}, error=${error.toFixed(8)}%`);
+                x = x_next; iter++;
+            }
+            tabla += `</tbody></table>`;
+            if (iter >= 200) throw new Error('No convergió después de 200 iteraciones');
+            return { raiz: x, error, tablaHTML: tabla };
+        }
+
+        function calcularBiseccion(f, recorder, tol) {
+            let a = parseFloat(document.getElementById('p1-a').value);
+            let b = parseFloat(document.getElementById('p1-b').value);
+            if (isNaN(a) || isNaN(b)) throw new Error('Intervalos inválidos');
+            recorder.push('Método: Bisección');
+            recorder.push(`Intervalo inicial: [${a}, ${b}]`);
+            let fa = f.evaluate({ x: a });
+            let fb = f.evaluate({ x: b });
+            if (fa * fb >= 0) throw new Error('f(a) y f(b) deben tener signos opuestos');
+
+            let iter = 0; let error = 100; let c_prev = b; let c = a;
+            let tabla = `<table class="iteration-table"><thead><tr><th>Iter</th><th>a</th><th>b</th><th>c</th><th>f(c)</th><th>Error(%)</th></tr></thead><tbody>`;
+            while (error > tol && iter < 200) {
+                c = (a + b) / 2;
+                const fc = f.evaluate({ x: c });
+                error = (c !== 0) ? Math.abs((c - c_prev) / c) * 100 : 0;
+                tabla += `<tr><td>${iter}</td><td>${a.toFixed(8)}</td><td>${b.toFixed(8)}</td><td>${c.toFixed(8)}</td><td>${fc.toFixed(8)}</td><td>${(iter===0? '---' : error.toFixed(8))}</td></tr>`;
+                recorder.push(`Iter ${iter}: a=${a.toFixed(8)}, b=${b.toFixed(8)}, c=${c.toFixed(8)}, f(c)=${fc.toFixed(8)}, error=${(iter===0?'---':error.toFixed(8))}`);
+                if (fc === 0) { error = 0; break; }
+                if (fa * fc < 0) { b = c; fb = fc; } else { a = c; fa = fc; }
+                c_prev = c; iter++;
+            }
+            tabla += `</tbody></table>`;
+            if (iter >= 200) throw new Error('No convergió después de 200 iteraciones');
+            return { raiz: c, error, tablaHTML: tabla };
+        }
+
+        function calcularSecante(f, recorder, tol) {
+            let x0 = parseFloat(document.getElementById('p1-x0-sec').value);
+            let x1 = parseFloat(document.getElementById('p1-x1-sec').value);
+            if (isNaN(x0) || isNaN(x1)) throw new Error('x0/x1 inválidos');
+            recorder.push('Método: Secante');
+            recorder.push(`x0=${x0}, x1=${x1}`);
+            let iter = 0; let error = 100;
+            let tabla = `<table class="iteration-table"><thead><tr><th>Iter</th><th>x_{i-1}</th><th>x_i</th><th>x_{i+1}</th><th>Error(%)</th></tr></thead><tbody>`;
+            while (error > tol && iter < 200) {
+                const f0 = f.evaluate({ x: x0 });
+                const f1 = f.evaluate({ x: x1 });
+                if (f1 - f0 === 0) throw new Error('División por cero en la secante');
+                const x2 = x1 - (f1 * (x1 - x0)) / (f1 - f0);
+                error = (x2 !== 0) ? Math.abs((x2 - x1) / x2) * 100 : 0;
+                tabla += `<tr><td>${iter}</td><td>${x0.toFixed(8)}</td><td>${x1.toFixed(8)}</td><td>${x2.toFixed(8)}</td><td>${error.toFixed(8)}</td></tr>`;
+                recorder.push(`Iter ${iter}: x0=${x0.toFixed(8)}, x1=${x1.toFixed(8)}, x2=${x2.toFixed(8)}, error=${error.toFixed(8)}`);
+                x0 = x1; x1 = x2; iter++;
+            }
+            tabla += `</tbody></table>`;
+            if (iter >= 200) throw new Error('No convergió después de 200 iteraciones');
+            return { raiz: x1, error, tablaHTML: tabla };
+        }
+
+        // PDF para PARCIAL 1
+        document.getElementById('p1-pdf').addEventListener('click', async () => {
+            try {
+                const pdf = new jspdf.jsPDF();
+                const titulo = 'Parcial 1 - Método: ' + p1Metodo.value;
+                pdf.setFontSize(14); pdf.text(titulo, 14, 18);
+                const pasos = document.getElementById('p1-pasos').textContent || 'No hay pasos. Genere primero.';
+                pdf.setFontSize(10);
+                const lines = pdf.splitTextToSize(pasos, 180);
+                pdf.text(lines, 14, 28);
+                pdf.save(`Parcial1_${p1Metodo.value}.pdf`);
+            } catch (e) { alert('Error generando PDF: '+e.message); }
+        });
+
+        // ---------- PARCIAL 2: MATRICES ----------
+        function parseMatrix(text) {
+            const rows = text.trim().split('\n').map(r => r.trim()).filter(r => r.length>0);
+            const arr = rows.map(r => r.split(/\s+/).map(Number));
+            if (arr.length === 0) throw new Error('Matriz vacía');
+            const n = arr[0].length;
+            for (const row of arr) {
+                if (row.length !== n) throw new Error('Filas con distinto número de columnas');
+                for (const v of row) if (isNaN(v)) throw new Error('Valor no numérico en matriz');
+            }
+            return math.matrix(arr);
+        }
+        function formatMatrixText(matrix) {
+            const arr = matrix.toArray();
+            return arr.map(r => r.map(v => Number(v).toFixed(4)).join('\t')).join('\n');
+        }
+
+        document.getElementById('p2-calcular').addEventListener('click', () => {
+            try {
+                const oper = document.getElementById('p2-operacion').value;
+                const A = parseMatrix(document.getElementById('p2-matriz-a').value);
+                let pasos = `Matriz A:\n${formatMatrixText(A)}\n\nOperación: ${oper}\n`;
+                let resultado;
+                if (['suma','resta','multiplicacion'].includes(oper)) {
+                    const B = parseMatrix(document.getElementById('p2-matriz-b').value);
+                    pasos += `Matriz B:\n${formatMatrixText(B)}\n\n`;
+                    if (oper === 'suma') resultado = math.add(A,B);
+                    if (oper === 'resta') resultado = math.subtract(A,B);
+                    if (oper === 'multiplicacion') resultado = math.multiply(A,B);
+                } else if (oper === 'determinante') {
+                    if (A.size()[0] !== A.size()[1]) throw new Error('Determinante requiere matriz cuadrada');
+                    resultado = math.det(A);
+                } else if (oper === 'inversa') {
+                    if (A.size()[0] !== A.size()[1]) throw new Error('Inversa requiere matriz cuadrada');
+                    resultado = math.inv(A);
+                }
+                mostrarExito('p2');
+                document.getElementById('p2-pasos').textContent = pasos;
+                document.getElementById('p2-resultado-final').textContent = (typeof resultado === 'number') ? resultado.toFixed(8) : formatMatrixText(resultado);
+            } catch (e) { mostrarError('p2', e.message); }
+        });
+
+        document.getElementById('p2-pdf').addEventListener('click', () => {
+            try {
+                const pdf = new jspdf.jsPDF();
+                pdf.setFontSize(14); pdf.text('Parcial 2 - Operaciones con Matrices', 14, 18);
+                const pasos = document.getElementById('p2-pasos').textContent || 'Genere primero el cálculo.';
+                const resultado = document.getElementById('p2-resultado-final').textContent || '';
+                pdf.setFontSize(10);
+                pdf.text(pdf.splitTextToSize(pasos, 180), 14, 28);
+                pdf.text('Resultado:\n' + resultado, 14, 120);
+                pdf.save('Parcial2_Matrices.pdf');
+            } catch (e) { alert('Error PDF: '+e.message); }
+        });
+
+        // ---------- PARCIAL 3: INTERPOLACION ----------
+        let puntos = [];
+        function actualizarListaPuntos() {
+            const container = document.getElementById('p3-puntos-container');
+            container.innerHTML = '';
+            if (puntos.length === 0) { container.innerHTML = '<span class="text-gray-400 italic">Aún no hay puntos...</span>'; return; }
+            puntos.forEach((p,i) => { const el = document.createElement('span'); el.className='bg-gray-600 px-2 py-1 rounded-full text-sm'; el.textContent = `(${p.x}, ${p.y})`; container.appendChild(el); });
+        }
+        actualizarListaPuntos();
+
+        document.getElementById('p3-agregar-punto').addEventListener('click', () => {
+            const x = parseFloat(document.getElementById('p3-x-in').value);
+            const y = parseFloat(document.getElementById('p3-y-in').value);
+            if (isNaN(x) || isNaN(y)) { mostrarError('p3', 'x e y deben ser números'); return; }
+            if (puntos.some(p => p.x === x)) { mostrarError('p3', `x = ${x} ya existe`); return; }
+            puntos.push({x,y}); puntos.sort((a,b)=>a.x-b.x);
+            document.getElementById('p3-x-in').value=''; document.getElementById('p3-y-in').value='';
+            document.getElementById('p3-resultado-error').classList.add('hidden');
+            actualizarListaPuntos();
+        });
+        document.getElementById('p3-limpiar-puntos').addEventListener('click', () => { puntos = []; actualizarListaPuntos(); document.getElementById('p3-resultado-exito').classList.add('hidden'); });
+
+        document.getElementById('p3-calcular').addEventListener('click', () => {
+            try {
+                const x_eval = parseFloat(document.getElementById('p3-x-eval').value);
+                if (isNaN(x_eval)) throw new Error('x inválido');
+                if (puntos.length < 2) throw new Error('Se requieren al menos 2 puntos');
+                const metodo = document.getElementById('p3-metodo').value;
+                let resultado;
+                if (metodo === 'lagrange') resultado = calcularLagrange(puntos, x_eval);
+                else resultado = calcularNewtonInterpol(puntos, x_eval);
+                mostrarExito('p3');
+                document.getElementById('p3-polinomio').textContent = resultado.polinomioStr;
+                document.getElementById('p3-valor-interpolado').textContent = `P(${x_eval}) = ${resultado.y_eval.toFixed(8)}`;
+            } catch (e) { mostrarError('p3', e.message); }
+        });
+
+        function calcularLagrange(puntos, x_eval) {
+            const n = puntos.length; let y_eval = 0; let pol = 'P(x) = ';
+            const pasos = [];
+            for (let i=0;i<n;i++){
+                let Li = 1; let numer = []; let denom = 1;
+                for (let j=0;j<n;j++) if (i!==j) { numer.push(`(x - ${puntos[j].x})`); denom *= (puntos[i].x - puntos[j].x); Li *= (x_eval - puntos[j].x)/(puntos[i].x - puntos[j].x); }
+                y_eval += puntos[i].y * Li;
+                pol += ` + (${puntos[i].y})*(${numer.join('*')})/(${denom})`;
+                pasos.push(`L_${i}(x) = ${numer.join('*')}/${denom}  =>  L_${i}(${x_eval}) = ${Li.toFixed(8)};  contrib = ${ (puntos[i].y*Li).toFixed(8) }`);
+            }
+            return { y_eval, polinomioStr: pol, pasos };
+        }
+
+        function calcularNewtonInterpol(puntos, x_eval) {
+            const n = puntos.length; let table = Array.from({length:n},()=>Array(n).fill(0));
+            for (let i=0;i<n;i++) table[i][0] = puntos[i].y;
+            for (let j=1;j<n;j++) for (let i=0;i<n-j;i++) table[i][j] = (table[i+1][j-1]-table[i][j-1])/(puntos[i+j].x - puntos[i].x);
+            const coeffs = table[0];
+            let y_eval = coeffs[0]; let term = 1; let pol = `P(x) = ${coeffs[0].toFixed(6)}`;
+            for (let i=1;i<n;i++){ term *= (x_eval - puntos[i-1].x); y_eval += coeffs[i]*term; pol += ` + (${coeffs[i].toFixed(6)})*(x - ${puntos[i-1].x})...`; }
+            // crear string de tabla de diferencias
+            let tablaStr = 'Tabla de diferencias:\n';
+            for (let i=0;i<n;i++){ tablaStr += table[i].map(v=> (v===0? '': v.toFixed(6))).join('\t') + '\n'; }
+            return { y_eval, polinomioStr: pol + '\n\n' + tablaStr };
+        }
+
+        document.getElementById('p3-pdf').addEventListener('click', () => {
+            try {
+                const pdf = new jspdf.jsPDF();
+                pdf.setFontSize(14); pdf.text('Parcial 3 - Interpolación', 14, 18);
+                const pol = document.getElementById('p3-polinomio').textContent || 'Genere primero';
+                const val = document.getElementById('p3-valor-interpolado').textContent || '';
+                pdf.setFontSize(10);
+                pdf.text(pdf.splitTextToSize(pol, 180), 14, 28);
+                pdf.text(val, 14, 140);
+                pdf.save('Parcial3_Interpolacion.pdf');
+            } catch (e) { alert('Error PDF: '+e.message); }
+        });
+
+    </script>
+</body>
+</html>
